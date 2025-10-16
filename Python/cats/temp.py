@@ -1,7 +1,39 @@
 ﻿
-from typing import TypeVar, Generic, Union, TypeAlias
+from __future__ import annotations
+from dataclasses import dataclass
+from typing import TypeVar, Generic, Union, TypeAlias, Callable
 
 A = TypeVar('A')
+B = TypeVar('B')
+
+class MyList(Generic[A]):
+    pass
+
+
+@dataclass(frozen=True)
+class Empty(MyList[A]):
+    pass
+
+@dataclass()
+class Pair(MyList[A]):
+    head: A
+    tail: 'MyListType'
+
+MyListType: TypeAlias = Empty[A] | Pair[A]
+
+def fold_right(list: MyListType[A], empty: B, fn: Callable[[A, B], B]) -> B:
+    match list:
+        case Empty():
+            return empty
+        case Pair(head, tail):
+            return fn(head, fold_right(tail, empty, fn))
+
+def fold_left(list: MyListType[A], empty: B, fn: Callable[[A, B], B]) -> B:
+    match list:
+        case Empty():
+            return empty
+        case Pair(head, tail):
+            return fold_left(tail, fn(head, empty), fn)
 
 class Tree(Generic[A]):
     def size(self):
@@ -9,26 +41,22 @@ class Tree(Generic[A]):
             case Leaf(): return 1
             case Node(left,right): return left.size() + right.size()
 
+@dataclass()
 class Leaf(Tree[A]):
-    def __init__(self, value: A):
-        self.value = value
-        
-    def __repr__(self):
-        return "Empty()"
+    value: A
 
+    def __repr__(self):
+        return f'Leaf({self.value})'
+
+@dataclass(match_args=True)
 class Node(Tree[A]):
-    __match_args__ = ("left", "right")
-    def __init__(self, left: Tree[A], right: Tree[A]):
-        self.left = left
-        self.right = right
+    left: Tree[A]
+    right: Tree[A]
 
-    def __repr__(self):
-        return f"Pair({self.left}, {self.right})"
-
-# Type alias for easier type hints
-MyListType: TypeAlias = Union[Leaf, Node[A]]
-MyListInt: TypeAlias = Tree[int]
 
 if __name__ == '__main__':
-    a = Node(Node(Leaf(0), Leaf(4)), Leaf(1))
-    print(a.size())
+    # a = Node(Node(Leaf(0), Leaf(4)), Leaf(1))
+    # print(a)
+    # print(a.size())
+    a = Pair(2,Pair(1, Empty()))
+    print(a)
