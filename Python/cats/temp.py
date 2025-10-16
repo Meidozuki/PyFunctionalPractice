@@ -35,6 +35,12 @@ def fold_left(list: MyListType[A], empty: B, fn: Callable[[A, B], B]) -> B:
         case Pair(head, tail):
             return fold_left(tail, fn(head, empty), fn)
 
+def unfold(seed: B, stop: Callable[[B], bool], fn: Callable[[B], A], next: Callable[[B], B]) -> MyListType[A]:
+    if stop(seed):
+        return Empty()
+    else:
+        return Pair(fn(seed), unfold(next(seed), stop, fn, next))
+
 class Tree(Generic[A]):
     def size(self):
         match self:
